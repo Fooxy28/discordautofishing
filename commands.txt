@@ -1,0 +1,233 @@
+================================================================================
+ vf_autofish_v2.py - DAFTAR COMMAND (Windows 10 / PowerShell)
+ Folder kerja : D:\Project\Auto Fishing Discord
+ Channel ID   : <YOUR_CHANNEL_ID>
+ Guild ID     : <YOUR_GUILD_ID>
+ Versi cek    : python vf_autofish_v2.py --version   (harus: vf_autofish 2.2.0)
+================================================================================
+
+CATATAN PENTING
+- Jangan simpan token asli di file ini. Ganti TOKEN dengan token PTB kamu di
+  jendela PowerShell (per sesi) atau pakai setx (permanen, terminal baru).
+- Ambil token dari Discord PTB (Ctrl+Shift+I -> Network -> request api/v9/users/@me
+  -> Request Headers -> Authorization). Jangan tes token dengan curl/urllib.
+- Token PTB hanya cocok dengan profil default "discord-desktop-ptb-windows".
+  Jangan ubah VF_CLIENT_PROFILE kecuali tokenmu dari browser (lihat bagian H).
+- Jangan jalankan dua instance bot dengan akun yang sama di channel yang sama.
+- Hentikan bot dengan Ctrl+C (stats disimpan, exit code 130).
+
+================================================================================
+A. INSTALL DEPENDENCY (sekali saja)
+================================================================================
+cd "D:\Project\Auto Fishing Discord"
+python -m pip install discord.py-self aiohttp pillow
+python -c "import discord, aiohttp, PIL; print('discord', discord.__version__, '| aiohttp', aiohttp.__version__, '| Pillow', PIL.__version__)"
+
+# Opsional OCR lokal (Tesseract harus terpasang dan ada di PATH):
+#   python -m pip install pytesseract
+#   lalu set: $env:VF_LOCAL_OCR = "1"
+
+
+================================================================================
+B. SET ENV DI JENDELA POWERSHELL (berlaku sampai jendela ditutup)
+================================================================================
+cd "D:\Project\Auto Fishing Discord"
+
+$env:DISCORD_TOKEN = "YOUR_DISCORD_TOKEN"
+$env:VF_CHANNEL_ID = "YOUR_CHANNEL_ID"
+$env:VF_GUILD_ID   = "YOUR_GUILD_ID"
+$env:OCR_API_KEY   = "YOUR_OCR_API_KEY"
+
+# Cek env sudah terisi (token tidak ditampilkan penuh):
+"TOKEN set: $([bool]$env:DISCORD_TOKEN) | CHANNEL: $env:VF_CHANNEL_ID | GUILD: $env:VF_GUILD_ID | OCR key: $([bool]$env:OCR_API_KEY)"
+
+# Env opsional lain (default sudah aman, set hanya bila perlu):
+# $env:VF_FISH_INTERVAL = "3.6"            # clamp 2.0-15.0 + jitter 0-0.35 s
+# $env:VF_MAX_CASTS_PER_HOUR = "900"       # 0 = off
+# $env:VF_VERIFY_OPTION = "answer"         # nama opsi /verify
+# $env:VF_FISH_COMMAND = "fish"            # prefix mis. "!fish"
+# $env:VF_VERIFY_COMMAND = "verify"
+# $env:VF_BREAK_EVERY_MIN = "25"
+# $env:VF_BREAK_EVERY_MAX = "45"
+# $env:VF_BREAK_SECONDS_MIN = "8"
+# $env:VF_BREAK_SECONDS_MAX = "20"
+# $env:LOG_LEVEL = "INFO"
+# $env:VF_STATS_FILE = "stats.json"
+# $env:VF_LOG_FILE = "logs/vf_autofish.log"
+# $env:VF_CAPTCHA_DUMP_DIR = "captcha_dumps"
+# $env:VF_CLIENT_PROFILE = "discord-desktop-ptb-windows"
+# $env:VF_IDENTITY_API = "https://mee.bar/api/v1/identity"
+
+
+================================================================================
+C. SET ENV PERMANEN (tanpa di-set tiap terminal; berlaku di terminal BARU)
+================================================================================
+setx DISCORD_TOKEN "YOUR_DISCORD_TOKEN"
+setx VF_CHANNEL_ID "YOUR_CHANNEL_ID"
+setx VF_GUILD_ID "YOUR_GUILD_ID"
+setx OCR_API_KEY "YOUR_OCR_API_KEY"
+
+# Hapus env permanen bila perlu:
+# [Environment]::SetEnvironmentVariable("DISCORD_TOKEN", $null, "User")
+
+
+================================================================================
+D. URUTAN UJI / MENJALANKAN
+================================================================================
+cd "D:\Project\Auto Fishing Discord"
+
+# 1) Lihat command yang tersedia di server (butuh DISCORD_TOKEN; channel tidak wajib)
+python vf_autofish_v2.py --list-commands --verbose
+
+# 2) Tes tanpa mengirim POST/pesan apa pun (dry-run)
+python vf_autofish_v2.py --once --dry-run --verbose
+
+# 3) Satu cast nyata
+python vf_autofish_v2.py --once --verbose
+
+# 4) Loop normal (interval 3.6 s + jitter, cap 900 cast/jam, micro-pause 8-20 s)
+python vf_autofish_v2.py --verbose
+
+# 5) Loop + dump captcha (untuk verifikasi captcha pertama; buat folder otomatis)
+python vf_autofish_v2.py --verbose --dump-captcha captcha_dumps
+
+# Hentikan kapan saja: Ctrl+C
+
+
+================================================================================
+E. VARIAN MODE LAIN
+================================================================================
+# Berhenti setelah 50 cast
+python vf_autofish_v2.py --max-casts 50 --verbose
+
+# Interval 5 detik, satu cast lalu exit
+python vf_autofish_v2.py --once --interval 5.0 --verbose
+
+# Tanpa OCR gambar (hanya captcha teks)
+python vf_autofish_v2.py --no-ocr --verbose
+
+# Override channel / guild tanpa env
+python vf_autofish_v2.py --channel-id YOUR_CHANNEL_ID --guild-id YOUR_GUILD_ID --verbose
+
+# File stats & log lain
+python vf_autofish_v2.py --stats-file stats2.json --log-file logs\run2.log --verbose
+
+# Debug format pesan bot (utama untuk cek Components V2 / captcha; log cepat besar, pakai sebentar)
+python vf_autofish_v2.py --verbose --dump-messages
+
+# Bantuan & versi
+python vf_autofish_v2.py --help
+python vf_autofish_v2.py --version
+
+
+================================================================================
+F. MEMANTAU LOG & STATS (jalankan di jendela PowerShell lain)
+================================================================================
+cd "D:\Project\Auto Fishing Discord"
+
+# Statistik terbaru
+Get-Content .\stats.json
+
+# 30 baris log terakhir
+Get-Content .\logs\vf_autofish.log -Tail 30
+
+# Ikuti log live (Ctrl+C untuk berhenti memantau)
+Get-Content .\logs\vf_autofish.log -Wait -Tail 20
+
+# Cari kejadian penting
+Select-String -Path .\logs\vf_autofish.log -Pattern "captcha|solved|regen|ERROR|STOP|WARNING|401|403|429" | Select-Object -Last 20
+
+# Cari jawaban cast (harus berisi teks, bukan "(kosong)")
+Select-String -Path .\logs\vf_autofish.log -Pattern "balasan cast:" | Select-Object -Last 5
+
+# Lihat isi dump captcha
+Get-ChildItem .\captcha_dumps
+Get-Content (Get-ChildItem .\captcha_dumps\*.txt | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
+
+
+================================================================================
+G. RESET / BERSIH-BERSIH
+================================================================================
+# Mulai statistik dari nol
+Remove-Item .\stats.json -ErrorAction SilentlyContinue
+
+# Hapus dump captcha lama
+Remove-Item .\captcha_dumps -Recurse -Force -ErrorAction SilentlyContinue
+
+# Hapus cache Python (kalau ada)
+Remove-Item .\__pycache__ -Recurse -Force -ErrorAction SilentlyContinue
+
+
+================================================================================
+H. GANTI PROFIL IDENTITAS KLIEN (hanya kalau token BUKAN dari PTB desktop)
+================================================================================
+# Token dari browser Chrome desktop:
+$env:VF_CLIENT_PROFILE = "chrome-windows"
+
+# Contoh lain: chrome-macos, chrome-linux, firefox-windows, discord-desktop-stable-windows
+# Lihat daftar profil: https://mee.bar/api/v1/identity  (atau pakai default PTB)
+
+# Matikan identitas sama sekali (header minimal tanpa X-Super-Properties):
+# $env:VF_CLIENT_PROFILE = "off"
+
+
+================================================================================
+I. TROUBLESHOOTING CEPAT
+================================================================================
+# 1) Jika muncul "ERROR: DISCORD_TOKEN belum di-set..." / "VF_CHANNEL_ID belum di-set..."
+#    -> env belum ada di jendela PowerShell itu; ulangi bagian B (atau setx + buka terminal baru).
+
+# 2) Jika "AUTH ERROR (exit 4)" atau "WebSocket closed with 4004":
+#    -> token mati/tidak cocok. Ambil token BARU dari PTB (pastikan PTB masih login),
+#       jangan probe dengan curl/urllib, lalu jalankan lagi. Pastikan profil default PTB.
+
+# 3) Cek identitas yang dipakai (harus source=api, browser='Discord Client'):
+Select-String -Path .\logs\vf_autofish.log -Pattern "client identity:|patch discord"
+
+# 4) Jika "STOP (exit 3)":
+#    -> pesan banned/blacklisted/temporarily blocked/suspended terdeteksi; bot berhenti.
+
+# 5) Jika balasan cast "(kosong)" di log:
+#    -> jalankan dengan --dump-messages, lalu cek baris RAW MESSAGE (format Components V2).
+
+# 6) Jika captcha gambar gagal:
+#    -> pastikan $env:OCR_API_KEY terisi (atau VF_LOCAL_OCR=1 + Tesseract),
+#       jalankan --dump-captcha captcha_dumps, lihat file captcha_*.txt.
+
+# 7) Cek proses Python yang mungkin masih jalan:
+Get-Process python | Select-Object Id, StartTime, Path
+
+
+================================================================================
+J. MENJALANKAN LEWAT GUI (VFAutoFish.exe) - cara paling mudah
+================================================================================
+# Buka lewat Explorer: klik dua kali
+#   D:\Project\Auto Fishing Discord\VFAutoFish.exe
+# Atau dari PowerShell:
+cd "D:\Project\Auto Fishing Discord"
+.\VFAutoFish.exe
+
+# Di jendela VF AutoFish:
+#   1) Isi "Discord Token" dengan token PTB (kolom lain sudah terisi default:
+#      Channel ID, Guild ID, OCR API Key, interval, dst).
+#   2) Klik START (atau Ctrl+Enter). Klik STOP (atau Esc) untuk berhenti.
+#   3) Pantau log live di panel kanan; angka CASTS / CAPTCHA OK / CAPTCHA X /
+#      HTTP 429 / UPTIME ada di bar bawah.
+#   4) Centang "Dry-run" untuk tes tanpa mengirim apa pun; "Once" untuk 1 cast;
+#      "Max casts" 0 = tanpa batas; "Dump captcha" menyimpan captcha ke folder.
+#
+# Pengaturan GUI (termasuk token bila "Ingat token" dicentang, plaintext) disimpan di:
+#   %APPDATA%\vf_autofish_gui\settings.json
+# Hapus file itu untuk reset form GUI ke default:
+Remove-Item "$env:APPDATA\vf_autofish_gui\settings.json" -ErrorAction SilentlyContinue
+
+# Cek build .exe (opsional; hasil selftest ditulis ke selftest_result.json):
+.\VFAutoFish.exe --selftest ; Get-Content .\selftest_result.json
+.\VFAutoFish.exe --smoke-test ; "exit=$LASTEXITCODE"
+
+# Catatan:
+# - VFAutoFish.exe berdiri sendiri (PyInstaller onefile). File pendamping yang
+#   dipakai: stats.json, logs\vf_autofish.log, captcha_dumps\ (dibuat otomatis).
+# - Jendela GUI dijalankan dari folder mana pun; path default mengikuti folder .exe.
+# - Versi GUI = versi vf_autofish_v2.py (2.2.0).
+

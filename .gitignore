@@ -1,0 +1,18 @@
+# Build / binary
+VFAutoFish.exe
+build/
+dist/
+*.spec
+
+# Runtime data & logs
+logs/
+*.log
+stats.json
+captcha_dumps/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Secrets / local env
+.env
