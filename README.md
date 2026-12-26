@@ -65,6 +65,28 @@ python vf_autofish_v2.py --once --verbose             # 1 cast
 python vf_autofish_v2.py --verbose                    # loop penuh
 ```
 
+## Cara Mendapatkan Token, ID, dan OCR API Key
+
+### 1. Discord Token
+1. Buka **Discord PTB** (disarankan, sesuai profil default `discord-desktop-ptb-windows`).
+2. Tekan `Ctrl+Shift+I` untuk membuka DevTools, lalu buka tab **Network**.
+3. Di kolom filter ketik `users/@me` (jika kosong, tekan `Ctrl+R` untuk reload).
+4. Klik request `@me` → tab **Headers** → bagian **Request Headers** → salin nilai `authorization`.
+5. **Jangan bagikan token ke siapa pun** dan jangan logout dari PTB setelah mengambil token (logout akan membuat token mati).
+
+### 2. Channel ID & Guild (Server) ID
+1. Di Discord, buka **User Settings** → **Advanced** → aktifkan **Developer Mode**.
+2. **Guild (Server) ID:** klik kanan nama/ikon server → **Copy Server ID** *(kosongkan jika memancing lewat DM)*.
+3. **Channel ID:** klik kanan channel tujuan → **Copy Channel ID**.
+
+### 3. OCR API Key (Opsional)
+Digunakan untuk memecahkan captcha gambar melalui OCR.Space:
+1. Kunjungi https://ocr.space/ocrapi dan klik **Get your free API key**.
+2. Isi form pendaftaran dengan email aktif, lalu konfirmasi email jika diminta.
+3. Salin API key yang dikirim ke email kamu dan masukkan ke `OCR_API_KEY`.
+
+> **Alternatif tanpa API key:** gunakan OCR lokal dengan memasang Tesseract + `pip install pytesseract`, lalu set `$env:VF_LOCAL_OCR = "1"`.
+
 ## Environment Variable
 
 | Env | Default | Keterangan |
